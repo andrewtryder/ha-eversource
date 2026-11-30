@@ -41,9 +41,8 @@ from .tariffs import (
     get_tariff_definition,
 )
 
-
-# Match the schema implementation used by the installed Home Assistant version.
 if hasattr(data_entry_flow, "probatio"):
+    # Match the schema implementation used by the installed HA version.
     import probatio as vol
 else:
     import voluptuous as vol
