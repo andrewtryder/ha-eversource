@@ -15,12 +15,6 @@ from custom_components.eversource_rates.models import (
 )
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable custom components in each Home Assistant test."""
-    yield
-
-
 @pytest.fixture
 def rates() -> EversourceRates:
     """Return a realistic immutable NH Rate R tariff snapshot."""
