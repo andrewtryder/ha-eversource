@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/andrewtryder/ha-eversource/compare/v0.5.0...v0.5.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* secure Home Assistant test dependencies and maintain schema compatibility ([#99](https://github.com/andrewtryder/ha-eversource/issues/99)) ([8ce8c8e](https://github.com/andrewtryder/ha-eversource/commit/8ce8c8e96710ad3aa542675f4307188e42034044))
+
 ## [0.5.0](https://github.com/andrewtryder/ha-eversource/compare/v0.4.2...v0.5.0) (2026-11-13)
 
 
