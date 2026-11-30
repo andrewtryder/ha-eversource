@@ -8,12 +8,9 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "pytest>=9.0.0",
-    "pytest-homeassistant-custom-component==0.13.375",
-    "homeassistant==2026.10.4",
+    "pytest-homeassistant==2026.11.3",
+    "homeassistant==2026.11.3",
     "pytest-cov>=7.1.0",
-    "pytest-asyncio>=1.4.0,<2.0.0",
-    "pytest-socket>=0.7.0",
     "ruff==0.17.6",
     "pre-commit==4.7.0",
     "beautifulsoup4>=4.15.0",
@@ -25,7 +22,8 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-addopts = "--cov=custom_components/eversource_rates --cov-report=term-missing --cov-report=xml --cov-fail-under=96"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-p no:respx --cov=custom_components/eversource_rates --cov-report=term-missing --cov-report=xml --cov-fail-under=96"
 pythonpath = ["."]
 
 [tool.ruff]

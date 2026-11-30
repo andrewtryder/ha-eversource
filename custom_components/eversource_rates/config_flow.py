@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import voluptuous as vol
-from homeassistant import config_entries
+from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -41,6 +40,12 @@ from .tariffs import (
     entry_unique_id,
     get_tariff_definition,
 )
+
+if hasattr(data_entry_flow, "probatio"):
+    # Match the schema implementation used by the installed HA version.
+    import probatio as vol
+else:
+    import voluptuous as vol
 
 
 def _territory_options() -> dict[str, str]:
