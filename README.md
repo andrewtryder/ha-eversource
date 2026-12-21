@@ -95,4 +95,6 @@ If a public source becomes unavailable or changes in a way the integration canno
 
 Report issues on [GitHub](https://github.com/andrewtryder/ha-eversource/issues). To uninstall, first remove the price sensor from the Energy dashboard, then delete the integration under **Settings → Devices & services** and remove it from HACS if desired.
 
+If this integration is useful to you, you can support its development on [GitHub Sponsors](https://github.com/sponsors/andrewtryder) or [Ko-fi](https://ko-fi.com/andrewtryder).
+
 This unofficial community project is not affiliated with, endorsed by, or sponsored by Eversource. See the [license](LICENSE).
