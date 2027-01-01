@@ -18,7 +18,7 @@ from custom_components.eversource_rates.sources import TARIFF_SOURCES, TariffSou
 
 FIXTURES = Path(__file__).parent / "fixtures"
 # API parsing uses the real Eastern clock unless tests freeze it. Saved CT
-# supply fixtures end 2026-12-31; MA fixed fixtures end 2027-01-31.
+# supply fixtures end 2026-12-31; NH and MA fixed fixtures end 2027-01-31.
 FIXTURE_AS_OF_ET = "2026-09-05 12:00:00-04:00"
 
 

@@ -61,8 +61,17 @@ class _FakeSession:
 def test_fixture_dispatch_with_explicit_as_of_ignores_wall_clock(
     freezer, wall_clock: str
 ) -> None:
-    """Pinned as-of dates keep CT and MA fixture dispatch independent of today."""
+    """Pinned as-of dates keep NH, CT, and MA fixture dispatch independent of today."""
     freezer.move_to(wall_clock)
+
+    nh_supply, nh_delivery = parse_tariff(
+        TariffSelection("nh", "r"),
+        (FIXTURES / "sanitized_supply.html").read_text(),
+        (FIXTURES / "sanitized_delivery.html").read_text(),
+        today=FIXTURE_AS_OF,
+    )
+    assert nh_supply.rate == Decimal("0.14009")
+    assert nh_delivery.customer_charge == Decimal("19.81")
 
     ct_supply, ct_delivery = parse_tariff(
         TariffSelection("ct", "1"),
@@ -131,6 +140,27 @@ def test_runtime_still_refuses_fixture_periods_that_do_not_cover_today(
                 wma_supply_html,
                 wma_delivery_html,
             )
+
+    nh_supply_html = (FIXTURES / "sanitized_supply.html").read_text()
+    nh_delivery_html = (FIXTURES / "sanitized_delivery.html").read_text()
+    if wall_clock in ALL_EXPIRED_WALL_CLOCKS:
+        with pytest.raises(
+            EversourceParseError, match="No NH Rate R supply period covers"
+        ):
+            parse_tariff(
+                TariffSelection("nh", "r"),
+                nh_supply_html,
+                nh_delivery_html,
+            )
+    else:
+        nh_supply, nh_delivery = parse_tariff(
+            TariffSelection("nh", "r"),
+            nh_supply_html,
+            nh_delivery_html,
+        )
+        assert nh_supply.rate == Decimal("0.14009")
+        assert nh_supply.expiration_date == date(2027, 1, 31)
+        assert nh_delivery.customer_charge == Decimal("19.81")
 
 
 def test_api_fixture_fetch_succeeds_when_clock_matches_snapshot(freezer) -> None:
