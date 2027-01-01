@@ -14,6 +14,7 @@ from .common import (
     EversourceParseError,
     component_key,
     decimal,
+    format_published_periods,
     is_summary_row,
     parse_cell,
 )
@@ -92,12 +93,9 @@ def _select_current_period(
         if start <= today <= end:
             matches.append((index, start, end))
     if not matches:
-        published = ", ".join(
-            f"{start.isoformat()} to {end.isoformat()}" for start, end in periods
-        )
-        detail = f"; published periods: {published}" if published else ""
         raise EversourceParseError(
-            f"No CT Rate 1 supply period covers {today.isoformat()}{detail}"
+            f"No CT Rate 1 supply period covers {today.isoformat()}"
+            f"{format_published_periods(periods)}"
         )
     if len(matches) > 1:
         raise EversourceParseError("Ambiguous overlapping CT Rate 1 supply periods")

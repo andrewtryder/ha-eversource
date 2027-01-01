@@ -16,6 +16,7 @@ from .common import (
     EversourceParseError,
     component_key,
     decimal,
+    format_published_periods,
     is_summary_row,
     parse_cell,
 )
@@ -103,12 +104,9 @@ def _parse_fixed_supply(html: str, rate_class: str, *, today: date) -> SupplyRat
             rate = decimal(match.group(7), "MA Fixed Basic Service rate")
             selected = SupplyRate(rate, start, end, rate_class)
     if selected is None:
-        published = ", ".join(
-            f"{start.isoformat()} to {end.isoformat()}" for start, end in periods
-        )
-        detail = f"; published periods: {published}" if published else ""
         raise EversourceParseError(
-            f"No MA Fixed Basic Service period covers {today.isoformat()}{detail}"
+            f"No MA Fixed Basic Service period covers {today.isoformat()}"
+            f"{format_published_periods(periods)}"
         )
     if not Decimal("0") < selected.rate < Decimal("1"):
         raise EversourceParseError(
@@ -148,12 +146,9 @@ def _parse_monthly_variable_supply(
             rate = decimal(match.group(3), "MA Monthly Variable Basic Service rate")
             selected = SupplyRate(rate, start, end, rate_class)
     if selected is None:
-        published = ", ".join(
-            f"{start.isoformat()} to {end.isoformat()}" for start, end in periods
-        )
-        detail = f"; published periods: {published}" if published else ""
         raise EversourceParseError(
-            f"No MA Monthly Variable period covers {today.isoformat()}{detail}"
+            f"No MA Monthly Variable period covers {today.isoformat()}"
+            f"{format_published_periods(periods)}"
         )
     if not Decimal("0") < selected.rate < Decimal("1"):
         raise EversourceParseError(

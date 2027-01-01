@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 _NUMBER = re.compile(r"([+-]?\d+(?:\.\d+)?)")
@@ -46,6 +48,14 @@ def decimal(value: str, context: str) -> Decimal:
         return Decimal(value.replace(",", ""))
     except InvalidOperation as err:
         raise EversourceParseError(f"Malformed {context}: {value!r}") from err
+
+
+def format_published_periods(periods: Iterable[tuple[date, date]]) -> str:
+    """Format parsed inclusive supply periods for coverage error messages."""
+    published = ", ".join(
+        f"{start.isoformat()} to {end.isoformat()}" for start, end in periods
+    )
+    return f"; published periods: {published}"
 
 
 def component_key(label: str) -> str:

@@ -21,12 +21,14 @@ from custom_components.eversource_rates.tariffs import TariffSelection
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FIXTURE_AS_OF = date(2026, 9, 5)
-# Dates after every dated supply snapshot in tests/fixtures/.
+# Dates past saved CT (2026-12-31) and MA monthly variable (2026-10-31)
+# supply snapshots; 2027-02-01+ is also past MA fixed and NH (2027-01-31).
 EXPIRED_WALL_CLOCKS = (
     "2027-01-01 12:00:00-05:00",
     "2027-02-01 12:00:00-05:00",
     "2028-06-15 12:00:00-04:00",
 )
+ALL_EXPIRED_WALL_CLOCKS = EXPIRED_WALL_CLOCKS[1:]
 
 
 class _FakeResponse:
@@ -107,6 +109,28 @@ def test_runtime_still_refuses_fixture_periods_that_do_not_cover_today(
             (FIXTURES / "sanitized_ct_supply.html").read_text(),
             (FIXTURES / "sanitized_ct_delivery.html").read_text(),
         )
+
+    wma_supply_html = (FIXTURES / "sanitized_wma_supply.html").read_text()
+    wma_delivery_html = (FIXTURES / "sanitized_wma_delivery.html").read_text()
+
+    with pytest.raises(
+        EversourceParseError, match="No MA Monthly Variable period covers"
+    ):
+        parse_tariff(
+            TariffSelection("wma", "r1", supply_plan="monthly_variable"),
+            wma_supply_html,
+            wma_delivery_html,
+        )
+
+    if wall_clock in ALL_EXPIRED_WALL_CLOCKS:
+        with pytest.raises(
+            EversourceParseError, match="No MA Fixed Basic Service period covers"
+        ):
+            parse_tariff(
+                TariffSelection("wma", "r1", supply_plan="fixed"),
+                wma_supply_html,
+                wma_delivery_html,
+            )
 
 
 def test_api_fixture_fetch_succeeds_when_clock_matches_snapshot(freezer) -> None:
