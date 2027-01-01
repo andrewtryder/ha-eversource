@@ -152,6 +152,25 @@ def test_supply_rejects_partial_window(prose: str) -> None:
         parse_supply_html(html, today=NH_FIXTURE_AS_OF)
 
 
+@pytest.mark.parametrize(
+    "prose",
+    [
+        "Rate R will be $0.14009 per kWh, August 1, 2026 through January 31, 2027.",
+        (
+            "Rate R will be $0.14009 per kWh for the period "
+            "August 1, 2026 through January 31, 2027."
+        ),
+        "Rate R will be $0.14009 per kWh beginning Aug. 1, 2026.",
+    ],
+)
+def test_supply_rejects_unrecognized_date_phrasing_in_sentence(prose: str) -> None:
+    html = f"<h2>Current Supply Rates</h2><p>{prose}</p>"
+    with pytest.raises(
+        EversourceParseError, match="Unrecognized NH Rate R supply period format"
+    ):
+        parse_supply_html(html, today=NH_FIXTURE_AS_OF)
+
+
 def test_supply_accepts_dateless_prose() -> None:
     """Dateless NH prose remains accepted with None effective/expiration dates."""
     html = "<h2>Current Supply Rates</h2><p>Rate R will be $0.14009 per kWh.</p>"
@@ -159,3 +178,12 @@ def test_supply_accepts_dateless_prose() -> None:
     assert parsed.rate == Decimal("0.14009")
     assert parsed.effective_date is None
     assert parsed.expiration_date is None
+
+    next_sentence_html = (
+        "<h2>Current Supply Rates</h2>"
+        "<p>Rate R will be $0.14009 per kWh. Next filing August 1, 2027.</p>"
+    )
+    parsed_next = parse_supply_html(next_sentence_html, today=date(2028, 6, 15))
+    assert parsed_next.rate == Decimal("0.14009")
+    assert parsed_next.effective_date is None
+    assert parsed_next.expiration_date is None

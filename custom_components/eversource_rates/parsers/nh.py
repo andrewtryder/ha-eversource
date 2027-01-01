@@ -30,6 +30,8 @@ _SUPPLY_PATTERN = re.compile(
     rf")?",
     re.IGNORECASE,
 )
+_SENTENCE_TAIL = re.compile(r"(?:[^.\n]|\.(?=\s*\d))*")
+_TRAILING_DATE_TOKEN = re.compile(r"\b[A-Za-z]+\.?\s+\d{1,2},\s+\d{4}\b", re.IGNORECASE)
 _KNOWN_COMPONENTS = {
     "distribution charge": "distribution_charge",
     "regulatory reconciliation": "regulatory_reconciliation_adjustment",
@@ -90,7 +92,8 @@ def parse_supply_html(
 
     When the supply sentence includes an effective window, both dates must be
     present, non-inverted, and cover ``today`` (defaulting to today in
-    ``EVERSOURCE_TIME_ZONE``). Dateless prose without either date remains
+    ``EVERSOURCE_TIME_ZONE``). Supply sentences containing dates in an
+    unrecognized format fail closed. Dateless prose without any date remains
     accepted with ``effective_date=None`` and ``expiration_date=None``.
     """
     if rate_class != "r":
@@ -113,7 +116,8 @@ def parse_supply_html(
             "Could not locate Rate R supply rate (Current Supply Rates section missing)"
         )
     container: Tag = heading.parent if isinstance(heading.parent, Tag) else soup
-    match = _SUPPLY_PATTERN.search(container.get_text(" ", strip=True))
+    text = container.get_text(" ", strip=True)
+    match = _SUPPLY_PATTERN.search(text)
     if match is None:
         raise EversourceParseError("Could not locate Rate R supply rate")
     rate = decimal(match.group(1), "supply rate")
@@ -121,6 +125,10 @@ def parse_supply_html(
         raise EversourceParseError(f"Supply rate outside plausible range: {rate}")
     effective_date = _parse_date(match.group("start") or match.group("only_start"))
     expiration_date = _parse_date(match.group("end") or match.group("only_end"))
+    if effective_date is None and expiration_date is None:
+        tail_match = _SENTENCE_TAIL.match(text, match.end())
+        if tail_match and _TRAILING_DATE_TOKEN.search(tail_match.group(0)):
+            raise EversourceParseError("Unrecognized NH Rate R supply period format")
     _validate_supply_window(effective_date, expiration_date, today=as_of)
     return SupplyRate(rate, effective_date, expiration_date, rate_class)
 
