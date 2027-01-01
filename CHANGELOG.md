@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/andrewtryder/ha-eversource/compare/v0.5.1...v0.5.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* fail closed on out-of-window NH supply dates ([#115](https://github.com/andrewtryder/ha-eversource/issues/115)) ([e736c2a](https://github.com/andrewtryder/ha-eversource/commit/e736c2a622c9e002d06bbe386759db17811014b2))
+
 ## [0.5.1](https://github.com/andrewtryder/ha-eversource/compare/v0.5.0...v0.5.1) (2026-11-30)
 
 
