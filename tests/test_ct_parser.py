@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -16,6 +17,9 @@ from custom_components.eversource_rates.parsers import (
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# Saved CT supply columns cover calendar 2026 only. Pin dispatch to a date
+# inside the Jul 1–Dec 31, 2026 period so wall-clock rollover cannot fail CI.
+CT_FIXTURE_AS_OF = date(2026, 9, 5)
 
 
 def test_parse_ct_supply_selects_current_period() -> None:
@@ -57,6 +61,7 @@ def test_parse_tariff_dispatch_ct() -> None:
         TariffSelection("ct", "1"),
         (FIXTURES / "sanitized_ct_supply.html").read_text(),
         (FIXTURES / "sanitized_ct_delivery.html").read_text(),
+        today=CT_FIXTURE_AS_OF,
     )
     assert supply.rate_class == "1"
     assert delivery.customer_charge == Decimal("9.62")
@@ -77,13 +82,21 @@ def test_ct_supply_rejects_wrong_rate_class() -> None:
 
 def test_ct_supply_fails_when_no_period_covers_today() -> None:
     html = (FIXTURES / "sanitized_ct_supply.html").read_text()
-    with pytest.raises(EversourceParseError, match="No CT Rate 1 supply period"):
+    with pytest.raises(
+        EversourceParseError,
+        match=re.escape(
+            "No CT Rate 1 supply period covers 2027-01-15; "
+            "published periods: 2026-01-01 to 2026-06-30, 2026-07-01 to 2026-12-31"
+        ),
+    ):
         ct_parser.parse_supply_html(html, today=date(2027, 1, 15))
 
 
 def test_ct_supply_rejects_missing_heading() -> None:
     with pytest.raises(EversourceParseError, match="Current Residential Supply"):
-        ct_parser.parse_supply_html("<html><body><p>none</p></body></html>")
+        ct_parser.parse_supply_html(
+            "<html><body><p>none</p></body></html>", today=CT_FIXTURE_AS_OF
+        )
 
 
 def test_ct_supply_rejects_missing_table() -> None:

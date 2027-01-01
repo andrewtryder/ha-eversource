@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -16,6 +17,9 @@ from custom_components.eversource_rates.parsers import (
 from custom_components.eversource_rates.tariffs import TariffSelection
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# Saved MA fixed periods end 2027-01-31 and monthly fixtures cover Sep 2026.
+# Pin dispatch so those snapshots keep working after the fixture windows expire.
+MA_FIXTURE_AS_OF = date(2026, 9, 5)
 
 
 def test_parse_wma_fixed_supply_current_period() -> None:
@@ -58,6 +62,7 @@ def test_parse_tariff_dispatch_ema_cape() -> None:
         selection,
         (FIXTURES / "sanitized_ema_supply.html").read_text(),
         (FIXTURES / "sanitized_ema_delivery.html").read_text(),
+        today=MA_FIXTURE_AS_OF,
     )
     assert supply.rate == Decimal("0.17323")
     assert delivery.variable_components["energy_efficiency_charge"].rate == Decimal(
@@ -71,6 +76,7 @@ def test_parse_tariff_dispatch_wma() -> None:
         selection,
         (FIXTURES / "sanitized_wma_supply.html").read_text(),
         (FIXTURES / "sanitized_wma_delivery.html").read_text(),
+        today=MA_FIXTURE_AS_OF,
     )
     assert supply.rate == Decimal("0.15934")
     assert delivery.customer_charge == Decimal("10.00")
@@ -95,7 +101,13 @@ def test_wma_supply_rejects_missing_plan() -> None:
 
 def test_wma_fixed_rejects_uncovered_date() -> None:
     html = (FIXTURES / "sanitized_wma_supply.html").read_text()
-    with pytest.raises(EversourceParseError, match="No MA Fixed Basic Service period"):
+    with pytest.raises(
+        EversourceParseError,
+        match=re.escape(
+            "No MA Fixed Basic Service period covers 2027-06-01; "
+            "published periods: 2026-02-01 to 2026-07-31, 2026-08-01 to 2027-01-31"
+        ),
+    ):
         ma_parser.parse_supply_html(
             html,
             TariffSelection("wma", "r1", supply_plan="fixed"),
@@ -105,7 +117,14 @@ def test_wma_fixed_rejects_uncovered_date() -> None:
 
 def test_wma_monthly_rejects_uncovered_date() -> None:
     html = (FIXTURES / "sanitized_wma_supply.html").read_text()
-    with pytest.raises(EversourceParseError, match="No MA Monthly Variable period"):
+    with pytest.raises(
+        EversourceParseError,
+        match=re.escape(
+            "No MA Monthly Variable period covers 2026-02-01; "
+            "published periods: 2026-08-01 to 2026-08-31, "
+            "2026-09-01 to 2026-09-30, 2026-10-01 to 2026-10-31"
+        ),
+    ):
         ma_parser.parse_supply_html(
             html,
             TariffSelection("wma", "r1", supply_plan="monthly_variable"),

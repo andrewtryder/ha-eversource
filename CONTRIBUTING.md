@@ -80,7 +80,7 @@ Contributors generally do not need to run these checks locally unless desired.
 
 - **Directory**: Test files reside under `tests/`.
 - **Fixtures**: Sanitized public-page HTML snapshots are stored in `tests/fixtures/`.
-- **Offline testing**: Parser behavior should be tested against fixture snapshots. Tests must remain deterministic and must not make live network requests to Eversource.
+- **Offline testing**: Parser behavior should be tested against fixture snapshots. Tests must remain deterministic and must not make live network requests to Eversource. Tests that parse dated supply fixtures must pass an explicit as-of date or freeze the clock to a date inside the fixture period; they must not depend on the wall clock.
 - **Live testing**: Manual verification against current live Eversource tariff pages is available via `tools/fetch_eversource_rates.py`.
 - **Regression coverage**: Any changed parser or integration behavior must include focused regression tests.
 
