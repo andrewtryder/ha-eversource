@@ -16,6 +16,7 @@ from .common import (
     EversourceParseError,
     component_key,
     decimal,
+    format_published_periods,
     is_summary_row,
     parse_cell,
 )
@@ -80,6 +81,7 @@ def _parse_fixed_supply(html: str, rate_class: str, *, today: date) -> SupplyRat
     if not matches:
         raise EversourceParseError("Could not locate MA Fixed Basic Service periods")
     selected = None
+    periods: list[tuple[date, date]] = []
     for match in matches:
         start = date(
             int(match.group(3)),
@@ -93,6 +95,7 @@ def _parse_fixed_supply(html: str, rate_class: str, *, today: date) -> SupplyRat
         )
         if end < start:
             raise EversourceParseError("Inverted MA Fixed Basic Service period")
+        periods.append((start, end))
         if start <= today <= end:
             if selected is not None:
                 raise EversourceParseError(
@@ -103,6 +106,7 @@ def _parse_fixed_supply(html: str, rate_class: str, *, today: date) -> SupplyRat
     if selected is None:
         raise EversourceParseError(
             f"No MA Fixed Basic Service period covers {today.isoformat()}"
+            f"{format_published_periods(periods)}"
         )
     if not Decimal("0") < selected.rate < Decimal("1"):
         raise EversourceParseError(
@@ -128,10 +132,12 @@ def _parse_monthly_variable_supply(
             "Could not locate MA Monthly Variable Basic Service rates"
         )
     selected = None
+    periods: list[tuple[date, date]] = []
     for match in matches:
         year = int(match.group(2))
         month = _parse_month(match.group(1))
         start, end = _month_bounds(year, month)
+        periods.append((start, end))
         if start <= today <= end:
             if selected is not None:
                 raise EversourceParseError(
@@ -142,6 +148,7 @@ def _parse_monthly_variable_supply(
     if selected is None:
         raise EversourceParseError(
             f"No MA Monthly Variable period covers {today.isoformat()}"
+            f"{format_published_periods(periods)}"
         )
     if not Decimal("0") < selected.rate < Decimal("1"):
         raise EversourceParseError(

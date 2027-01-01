@@ -17,6 +17,15 @@ from custom_components.eversource_rates.const import DELIVERY_URL, SUPPLY_URL
 from custom_components.eversource_rates.sources import TARIFF_SOURCES, TariffSource
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# API parsing uses the real Eastern clock unless tests freeze it. Saved CT
+# supply fixtures end 2026-12-31; MA fixed fixtures end 2027-01-31.
+FIXTURE_AS_OF_ET = "2026-09-05 12:00:00-04:00"
+
+
+@pytest.fixture(autouse=True)
+def _freeze_fixture_tariff_clock(freezer) -> None:
+    """Evaluate fixture tariffs on a date covered by every saved supply snapshot."""
+    freezer.move_to(FIXTURE_AS_OF_ET)
 
 
 class FakeResponse:

@@ -14,6 +14,7 @@ from .common import (
     EversourceParseError,
     component_key,
     decimal,
+    format_published_periods,
     is_summary_row,
     parse_cell,
 )
@@ -85,13 +86,16 @@ def _select_current_period(
 ) -> tuple[int, date, date]:
     """Pick the single supply column whose inclusive date range contains today."""
     matches: list[tuple[int, date, date]] = []
+    periods: list[tuple[date, date]] = []
     for index, header in enumerate(headers):
         start, end = _parse_period_header(header)
+        periods.append((start, end))
         if start <= today <= end:
             matches.append((index, start, end))
     if not matches:
         raise EversourceParseError(
             f"No CT Rate 1 supply period covers {today.isoformat()}"
+            f"{format_published_periods(periods)}"
         )
     if len(matches) > 1:
         raise EversourceParseError("Ambiguous overlapping CT Rate 1 supply periods")
