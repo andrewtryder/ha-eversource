@@ -8,19 +8,26 @@ from decimal import Decimal
 
 from bs4 import BeautifulSoup, Tag
 
+from ..const import EVERSOURCE_TIME_ZONE
 from ..models import DeliveryComponent, DeliveryRates, SupplyRate
 from .common import (
     EversourceParseError,
     component_key,
     decimal,
+    format_published_periods,
     is_summary_row,
     parse_cell,
 )
 
+_DATE_TOKEN = r"[A-Za-z]+\s+\d{1,2},\s+\d{4}"
 _SUPPLY_PATTERN = re.compile(
     r"Rate\s+R\s+will\s+be\s+\$([0-9]+(?:\.[0-9]+)?)\s+per\s+kWh"
-    r"(?:\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})\s+through\s+"
-    r"([A-Za-z]+\s+\d{1,2},\s+\d{4}))?",
+    rf"(?:"
+    rf"\s+(?P<start>{_DATE_TOKEN})\s+through\s+(?P<end>{_DATE_TOKEN})"
+    rf"|\s+(?:effective\s+|starting\s+|from\s+)?"
+    rf"(?P<only_start>{_DATE_TOKEN})(?:\s+through\b)?"
+    rf"|\s+through\s+(?P<only_end>{_DATE_TOKEN})"
+    rf")?",
     re.IGNORECASE,
 )
 _KNOWN_COMPONENTS = {
@@ -51,13 +58,47 @@ def _nh_component_key(label: str) -> str:
     return component_key(label)
 
 
-def parse_supply_html(html: str, rate_class: str = "r") -> SupplyRate:
-    """Extract NH Rate R supply beneath the semantic Current Supply Rates heading."""
+def _validate_supply_window(
+    effective_date: date | None,
+    expiration_date: date | None,
+    *,
+    today: date,
+) -> None:
+    if effective_date is None and expiration_date is None:
+        return
+    if effective_date is None or expiration_date is None:
+        raise EversourceParseError(
+            "Incomplete NH Rate R supply period: "
+            "both effective and expiration dates are required"
+        )
+    if effective_date > expiration_date:
+        raise EversourceParseError(
+            "Inverted NH Rate R supply period: "
+            f"{effective_date.isoformat()} to {expiration_date.isoformat()}"
+        )
+    if not (effective_date <= today <= expiration_date):
+        raise EversourceParseError(
+            f"No NH Rate R supply period covers {today.isoformat()}"
+            f"{format_published_periods([(effective_date, expiration_date)])}"
+        )
+
+
+def parse_supply_html(
+    html: str, rate_class: str = "r", *, today: date | None = None
+) -> SupplyRate:
+    """Extract NH Rate R supply beneath the semantic Current Supply Rates heading.
+
+    When the supply sentence includes an effective window, both dates must be
+    present, non-inverted, and cover ``today`` (defaulting to today in
+    ``EVERSOURCE_TIME_ZONE``). Dateless prose without either date remains
+    accepted with ``effective_date=None`` and ``expiration_date=None``.
+    """
     if rate_class != "r":
         # This parser only recognizes Rate R supply sentences; refuse mislabeling.
         raise EversourceParseError(
             f"Unsupported supply rate class for NH Rate R parser: {rate_class!r}"
         )
+    as_of = today or datetime.now(EVERSOURCE_TIME_ZONE).date()
     soup = BeautifulSoup(html, "html.parser")
     heading = next(
         (
@@ -78,9 +119,10 @@ def parse_supply_html(html: str, rate_class: str = "r") -> SupplyRate:
     rate = decimal(match.group(1), "supply rate")
     if not Decimal("0") < rate < Decimal("1"):
         raise EversourceParseError(f"Supply rate outside plausible range: {rate}")
-    return SupplyRate(
-        rate, _parse_date(match.group(2)), _parse_date(match.group(3)), rate_class
-    )
+    effective_date = _parse_date(match.group("start") or match.group("only_start"))
+    expiration_date = _parse_date(match.group("end") or match.group("only_end"))
+    _validate_supply_window(effective_date, expiration_date, today=as_of)
+    return SupplyRate(rate, effective_date, expiration_date, rate_class)
 
 
 def _is_delivery_candidate(table: Tag) -> bool:

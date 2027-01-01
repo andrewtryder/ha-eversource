@@ -14,6 +14,14 @@ from tools.fetch_eversource_rates import (
 )
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
+# Saved NH supply fixture covers 2026-08-01 through 2027-01-31.
+FIXTURE_AS_OF_ET = "2026-09-05 12:00:00-04:00"
+
+
+@pytest.fixture(autouse=True)
+def _freeze_fixture_tariff_clock(freezer) -> None:
+    """Evaluate NH fixture tariffs on a date inside the saved supply window."""
+    freezer.move_to(FIXTURE_AS_OF_ET)
 
 
 @pytest.fixture

@@ -8,17 +8,25 @@ of the host running Home Assistant (e.g. UTC).
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+import pytest
 
 from custom_components.eversource_rates.api import EversourceClient
 from custom_components.eversource_rates.const import (
     EVERSOURCE_TIME_ZONE,
     TERRITORIES,
 )
-from custom_components.eversource_rates.parsers import ct, ma
+from custom_components.eversource_rates.parsers import (
+    EversourceParseError,
+    ct,
+    ma,
+    nh,
+)
 from custom_components.eversource_rates.sources import TARIFF_SOURCES
 from custom_components.eversource_rates.tariffs import TariffSelection
 
@@ -126,3 +134,47 @@ def test_api_client_evaluates_eastern_time_on_utc_host(freezer) -> None:
     rates = asyncio.run(client.async_get_rates())
     assert rates.supply.rate == Decimal("0.13191")  # August rate, not September
     assert rates.supply.effective_date == date(2026, 8, 1)
+
+
+def test_nh_supply_period_end_boundary_on_utc_host(freezer) -> None:
+    """At 23:30:00 ET on period end, NH parser accepts even though UTC rolled over."""
+    # 2027-01-31 23:30:00 EST == 2027-02-01 04:30:00 UTC
+    freezer.move_to("2027-02-01 04:30:00+00:00")
+    html = (FIXTURES / "sanitized_supply.html").read_text()
+
+    supply = nh.parse_supply_html(html)
+    assert supply.rate == Decimal("0.14009")
+    assert supply.effective_date == date(2026, 8, 1)
+    assert supply.expiration_date == date(2027, 1, 31)
+
+
+def test_nh_supply_after_period_end_fails_closed(freezer) -> None:
+    """At 00:00:00 ET on the day after expiry, NH parser fails closed."""
+    # 2027-02-01 00:00:00 EST == 2027-02-01 05:00:00 UTC
+    freezer.move_to("2027-02-01 05:00:00+00:00")
+    html = (FIXTURES / "sanitized_supply.html").read_text()
+
+    with pytest.raises(
+        EversourceParseError,
+        match=re.escape(
+            "No NH Rate R supply period covers 2027-02-01; "
+            "published periods: 2026-08-01 to 2027-01-31"
+        ),
+    ):
+        nh.parse_supply_html(html)
+
+
+def test_nh_supply_before_period_start_boundary_on_utc_host(freezer) -> None:
+    """At 23:30:00 ET before period start, NH parser fails closed despite UTC date."""
+    # 2026-07-31 23:30:00 EDT == 2026-08-01 03:30:00 UTC
+    freezer.move_to("2026-08-01 03:30:00+00:00")
+    html = (FIXTURES / "sanitized_supply.html").read_text()
+
+    with pytest.raises(
+        EversourceParseError,
+        match=re.escape(
+            "No NH Rate R supply period covers 2026-07-31; "
+            "published periods: 2026-08-01 to 2027-01-31"
+        ),
+    ):
+        nh.parse_supply_html(html)

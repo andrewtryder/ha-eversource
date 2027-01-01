@@ -30,7 +30,7 @@ def get_tariff_parser(
         case ("nh", "r"):
 
             def parse_nh_supply(html: str) -> SupplyRate:
-                return nh.parse_supply_html(html, selection.rate_class)
+                return nh.parse_supply_html(html, selection.rate_class, today=today)
 
             return parse_nh_supply, nh.parse_delivery_html
         case ("ct", "1"):
